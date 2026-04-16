@@ -6,9 +6,16 @@ const http = axios.create({
   timeout: 10000
 })
 
+const getCookie = (name) => {
+  const matched = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`))
+  return matched ? decodeURIComponent(matched[2]) : ''
+}
+
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
   if (token) config.headers.Authorization = `Bearer ${token}`
+  const csrf = getCookie('XSRF-TOKEN')
+  if (csrf) config.headers['X-XSRF-TOKEN'] = csrf
   return config
 })
 

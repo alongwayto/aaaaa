@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -62,7 +64,15 @@ public class SystemServiceImpl implements SystemService {
     @Transactional
     public String restore(String fileName) {
         try {
-            File file = new File(backupDir, fileName);
+            if (!fileName.matches("^[a-zA-Z0-9._-]+\\.json$")) {
+                throw new BusinessException("非法文件名");
+            }
+            Path basePath = Paths.get(backupDir).toAbsolutePath().normalize();
+            Path targetPath = basePath.resolve(fileName).normalize();
+            if (!targetPath.startsWith(basePath)) {
+                throw new BusinessException("非法访问路径");
+            }
+            File file = targetPath.toFile();
             if (!file.exists()) {
                 throw new BusinessException("备份文件不存在");
             }

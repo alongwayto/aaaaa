@@ -7,6 +7,7 @@ import com.campus.device.repository.DeviceRepository;
 import com.campus.device.service.DeviceService;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVWriter;
+import com.opencsv.exceptions.CsvValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -60,24 +61,28 @@ public class DeviceServiceImpl implements DeviceService {
     @Transactional
     public void importCsv(MultipartFile file) throws IOException {
         try (CSVReader reader = new CSVReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
-            String[] row;
-            reader.readNext();
-            while ((row = reader.readNext()) != null) {
-                DeviceRequest request = new DeviceRequest();
-                request.setCode(row[0]);
-                request.setName(row[1]);
-                request.setCategory(row[2]);
-                request.setTag(row[3]);
-                request.setLocation(row[4]);
-                request.setRuntimeParams(row.length > 5 ? row[5] : null);
-                deviceRepository.findByCode(request.getCode()).ifPresentOrElse(d -> {
-                    copy(d, request);
-                    deviceRepository.save(d);
-                }, () -> {
-                    Device d = new Device();
-                    copy(d, request);
-                    deviceRepository.save(d);
-                });
+            try {
+                String[] row;
+                reader.readNext();
+                while ((row = reader.readNext()) != null) {
+                    DeviceRequest request = new DeviceRequest();
+                    request.setCode(row[0]);
+                    request.setName(row[1]);
+                    request.setCategory(row[2]);
+                    request.setTag(row[3]);
+                    request.setLocation(row[4]);
+                    request.setRuntimeParams(row.length > 5 ? row[5] : null);
+                    deviceRepository.findByCode(request.getCode()).ifPresentOrElse(d -> {
+                        copy(d, request);
+                        deviceRepository.save(d);
+                    }, () -> {
+                        Device d = new Device();
+                        copy(d, request);
+                        deviceRepository.save(d);
+                    });
+                }
+            } catch (CsvValidationException e) {
+                throw new IOException(e);
             }
         }
     }
